@@ -1,0 +1,632 @@
+{
+  "timestamp": "2026-11-23T18:10:01.920633+00:00",
+  "environment": {
+    "os": "Linux 6.6.87.2-microsoft-standard-WSL2 (x86_64)",
+    "cpu": "Intel Core i7-11800H @ 2.30GHz",
+    "cores": "8 physical / 16 logical",
+    "total_memory": "7.6 GB",
+    "available_memory": "3.5 GB",
+    "python_version": "3.15.0rc2"
+  },
+  "database": {
+    "postgresql_version": "PostgreSQL 16.15 (Debian 16.15-1.pgdg12+2)",
+    "pgvector_version": "0.8.7"
+  },
+  "scales": [
+    {
+      "scale": 10000,
+      "ef_search": 64,
+      "exact_baseline": {
+        "latencies_ms": {
+          "mean": 26.347,
+          "p50": 26.175,
+          "p95": 30.626,
+          "p99": 33.988,
+          "min": 21.378,
+          "max": 35.154,
+          "std": 2.626
+        },
+        "qps": 37.54
+      },
+      "ann_retrieval": {
+        "latencies_ms": {
+          "mean": 3.824,
+          "p50": 3.643,
+          "p95": 5.495,
+          "p99": 8.448,
+          "min": 2.105,
+          "max": 10.267,
+          "std": 1.314
+        },
+        "qps": 243.21
+      },
+      "recalls": {
+        "recall_at_1": 54.0,
+        "recall_at_3": 59.33,
+        "recall_at_5": 62.4,
+        "recall_at_10": 57.0,
+        "recall_at_20": 54.5
+      },
+      "speedup_factor": 6.89,
+      "storage": {
+        "table_bytes": 14958592,
+        "index_bytes": 21151744,
+        "table_size_pretty": "14 MB",
+        "index_size_pretty": "20 MB",
+        "total_size_pretty": "45 MB",
+        "cache_hit_ratio": 0.9987
+      },
+      "ingest": {
+        "total_inserted": 10000,
+        "duration_seconds": 0.0,
+        "records_per_second": 0.0
+      }
+    },
+    {
+      "scale": 100000,
+      "ef_search": 64,
+      "exact_baseline": {
+        "latencies_ms": {
+          "mean": 154.405,
+          "p50": 136.804,
+          "p95": 265.947,
+          "p99": 449.668,
+          "min": 90.102,
+          "max": 610.776,
+          "std": 78.582
+        },
+        "qps": 6.46
+      },
+      "ann_retrieval": {
+        "latencies_ms": {
+          "mean": 98.99,
+          "p50": 11.426,
+          "p95": 341.944,
+          "p99": 408.415,
+          "min": 6.482,
+          "max": 450.086,
+          "std": 138.689
+        },
+        "qps": 10.06
+      },
+      "recalls": {
+        "recall_at_1": 54.0,
+        "recall_at_3": 52.0,
+        "recall_at_5": 52.8,
+        "recall_at_10": 52.2,
+        "recall_at_20": 50.1
+      },
+      "speedup_factor": 1.56,
+      "storage": {
+        "table_bytes": 136183808,
+        "index_bytes": 205471744,
+        "table_size_pretty": "130 MB",
+        "index_size_pretty": "196 MB",
+        "total_size_pretty": "451 MB",
+        "cache_hit_ratio": 0.9918
+      },
+      "ingest": {
+        "total_inserted": 100000,
+        "duration_seconds": 67.68,
+        "records_per_second": 1477.5
+      }
+    }
+  ],
+  "tuning": [
+    {
+      "config_name": "Config-A (m=16, ef_c=32)",
+      "m": 16,
+      "ef_construction": 32,
+      "ef_search": 16,
+      "build_time_s": 2.87,
+      "index_size_pretty": "20 MB",
+      "index_bytes": 21176320,
+      "qps": 337.3,
+      "latencies_ms": {
+        "mean": 2.629,
+        "p50": 2.504,
+        "p95": 3.462,
+        "p99": 3.932,
+        "min": 1.921,
+        "max": 4.073,
+        "std": 0.514
+      },
+      "recalls": {
+        "recall_at_1": 36.0,
+        "recall_at_3": 37.33,
+        "recall_at_5": 35.2,
+        "recall_at_10": 30.4,
+        "recall_at_20": 28.4
+      }
+    },
+    {
+      "config_name": "Config-A (m=16, ef_c=32)",
+      "m": 16,
+      "ef_construction": 32,
+      "ef_search": 32,
+      "build_time_s": 2.87,
+      "index_size_pretty": "20 MB",
+      "index_bytes": 21176320,
+      "qps": 446.27,
+      "latencies_ms": {
+        "mean": 1.94,
+        "p50": 1.931,
+        "p95": 2.385,
+        "p99": 2.874,
+        "min": 1.516,
+        "max": 3.015,
+        "std": 0.318
+      },
+      "recalls": {
+        "recall_at_1": 44.0,
+        "recall_at_3": 54.67,
+        "recall_at_5": 49.6,
+        "recall_at_10": 43.6,
+        "recall_at_20": 41.8
+      }
+    },
+    {
+      "config_name": "Config-A (m=16, ef_c=32)",
+      "m": 16,
+      "ef_construction": 32,
+      "ef_search": 64,
+      "build_time_s": 2.87,
+      "index_size_pretty": "20 MB",
+      "index_bytes": 21176320,
+      "qps": 356.39,
+      "latencies_ms": {
+        "mean": 2.439,
+        "p50": 2.427,
+        "p95": 2.828,
+        "p99": 2.984,
+        "min": 1.961,
+        "max": 3.032,
+        "std": 0.258
+      },
+      "recalls": {
+        "recall_at_1": 52.0,
+        "recall_at_3": 64.0,
+        "recall_at_5": 60.8,
+        "recall_at_10": 58.0,
+        "recall_at_20": 54.8
+      }
+    },
+    {
+      "config_name": "Config-A (m=16, ef_c=32)",
+      "m": 16,
+      "ef_construction": 32,
+      "ef_search": 128,
+      "build_time_s": 2.87,
+      "index_size_pretty": "20 MB",
+      "index_bytes": 21176320,
+      "qps": 317.0,
+      "latencies_ms": {
+        "mean": 2.809,
+        "p50": 2.766,
+        "p95": 3.494,
+        "p99": 4.008,
+        "min": 2.162,
+        "max": 4.16,
+        "std": 0.417
+      },
+      "recalls": {
+        "recall_at_1": 68.0,
+        "recall_at_3": 77.33,
+        "recall_at_5": 76.0,
+        "recall_at_10": 72.0,
+        "recall_at_20": 68.2
+      }
+    },
+    {
+      "config_name": "Config-B (m=16, ef_c=64) [Default]",
+      "m": 16,
+      "ef_construction": 64,
+      "ef_search": 16,
+      "build_time_s": 5.56,
+      "index_size_pretty": "20 MB",
+      "index_bytes": 21151744,
+      "qps": 489.61,
+      "latencies_ms": {
+        "mean": 1.758,
+        "p50": 1.59,
+        "p95": 2.298,
+        "p99": 2.91,
+        "min": 1.348,
+        "max": 3.097,
+        "std": 0.377
+      },
+      "recalls": {
+        "recall_at_1": 36.0,
+        "recall_at_3": 36.0,
+        "recall_at_5": 35.2,
+        "recall_at_10": 28.8,
+        "recall_at_20": 25.8
+      }
+    },
+    {
+      "config_name": "Config-B (m=16, ef_c=64) [Default]",
+      "m": 16,
+      "ef_construction": 64,
+      "ef_search": 32,
+      "build_time_s": 5.56,
+      "index_size_pretty": "20 MB",
+      "index_bytes": 21151744,
+      "qps": 42.97,
+      "latencies_ms": {
+        "mean": 22.891,
+        "p50": 23.231,
+        "p95": 25.601,
+        "p99": 26.06,
+        "min": 19.104,
+        "max": 26.189,
+        "std": 1.889
+      },
+      "recalls": {
+        "recall_at_1": 100.0,
+        "recall_at_3": 100.0,
+        "recall_at_5": 100.0,
+        "recall_at_10": 100.0,
+        "recall_at_20": 100.0
+      }
+    },
+    {
+      "config_name": "Config-B (m=16, ef_c=64) [Default]",
+      "m": 16,
+      "ef_construction": 64,
+      "ef_search": 64,
+      "build_time_s": 5.56,
+      "index_size_pretty": "20 MB",
+      "index_bytes": 21151744,
+      "qps": 47.71,
+      "latencies_ms": {
+        "mean": 20.64,
+        "p50": 20.69,
+        "p95": 22.296,
+        "p99": 22.76,
+        "min": 18.386,
+        "max": 22.897,
+        "std": 1.027
+      },
+      "recalls": {
+        "recall_at_1": 100.0,
+        "recall_at_3": 100.0,
+        "recall_at_5": 100.0,
+        "recall_at_10": 100.0,
+        "recall_at_20": 100.0
+      }
+    },
+    {
+      "config_name": "Config-B (m=16, ef_c=64) [Default]",
+      "m": 16,
+      "ef_construction": 64,
+      "ef_search": 128,
+      "build_time_s": 5.56,
+      "index_size_pretty": "20 MB",
+      "index_bytes": 21151744,
+      "qps": 52.47,
+      "latencies_ms": {
+        "mean": 18.662,
+        "p50": 17.638,
+        "p95": 23.646,
+        "p99": 24.725,
+        "min": 15.291,
+        "max": 25.046,
+        "std": 2.869
+      },
+      "recalls": {
+        "recall_at_1": 100.0,
+        "recall_at_3": 100.0,
+        "recall_at_5": 100.0,
+        "recall_at_10": 100.0,
+        "recall_at_20": 100.0
+      }
+    },
+    {
+      "config_name": "Config-C (m=24, ef_c=128)",
+      "m": 24,
+      "ef_construction": 128,
+      "ef_search": 16,
+      "build_time_s": 13.3,
+      "index_size_pretty": "20 MB",
+      "index_bytes": 21159936,
+      "qps": 46.5,
+      "latencies_ms": {
+        "mean": 21.164,
+        "p50": 21.261,
+        "p95": 24.847,
+        "p99": 25.252,
+        "min": 17.67,
+        "max": 25.329,
+        "std": 1.997
+      },
+      "recalls": {
+        "recall_at_1": 100.0,
+        "recall_at_3": 100.0,
+        "recall_at_5": 100.0,
+        "recall_at_10": 100.0,
+        "recall_at_20": 100.0
+      }
+    },
+    {
+      "config_name": "Config-C (m=24, ef_c=128)",
+      "m": 24,
+      "ef_construction": 128,
+      "ef_search": 32,
+      "build_time_s": 13.3,
+      "index_size_pretty": "20 MB",
+      "index_bytes": 21159936,
+      "qps": 41.73,
+      "latencies_ms": {
+        "mean": 23.586,
+        "p50": 23.957,
+        "p95": 25.433,
+        "p99": 25.769,
+        "min": 20.472,
+        "max": 25.872,
+        "std": 1.505
+      },
+      "recalls": {
+        "recall_at_1": 100.0,
+        "recall_at_3": 100.0,
+        "recall_at_5": 100.0,
+        "recall_at_10": 100.0,
+        "recall_at_20": 100.0
+      }
+    },
+    {
+      "config_name": "Config-C (m=24, ef_c=128)",
+      "m": 24,
+      "ef_construction": 128,
+      "ef_search": 64,
+      "build_time_s": 13.3,
+      "index_size_pretty": "20 MB",
+      "index_bytes": 21159936,
+      "qps": 41.39,
+      "latencies_ms": {
+        "mean": 23.744,
+        "p50": 23.007,
+        "p95": 28.323,
+        "p99": 30.694,
+        "min": 19.029,
+        "max": 31.388,
+        "std": 3.009
+      },
+      "recalls": {
+        "recall_at_1": 100.0,
+        "recall_at_3": 100.0,
+        "recall_at_5": 100.0,
+        "recall_at_10": 100.0,
+        "recall_at_20": 100.0
+      }
+    },
+    {
+      "config_name": "Config-C (m=24, ef_c=128)",
+      "m": 24,
+      "ef_construction": 128,
+      "ef_search": 128,
+      "build_time_s": 13.3,
+      "index_size_pretty": "20 MB",
+      "index_bytes": 21159936,
+      "qps": 57.85,
+      "latencies_ms": {
+        "mean": 16.933,
+        "p50": 16.41,
+        "p95": 20.028,
+        "p99": 20.158,
+        "min": 14.641,
+        "max": 20.178,
+        "std": 1.726
+      },
+      "recalls": {
+        "recall_at_1": 100.0,
+        "recall_at_3": 100.0,
+        "recall_at_5": 100.0,
+        "recall_at_10": 100.0,
+        "recall_at_20": 100.0
+      }
+    },
+    {
+      "config_name": "Config-D (m=32, ef_c=128)",
+      "m": 32,
+      "ef_construction": 128,
+      "ef_search": 16,
+      "build_time_s": 18.47,
+      "index_size_pretty": "21 MB",
+      "index_bytes": 21970944,
+      "qps": 51.56,
+      "latencies_ms": {
+        "mean": 19.04,
+        "p50": 18.775,
+        "p95": 22.502,
+        "p99": 23.868,
+        "min": 14.902,
+        "max": 24.224,
+        "std": 2.191
+      },
+      "recalls": {
+        "recall_at_1": 100.0,
+        "recall_at_3": 100.0,
+        "recall_at_5": 100.0,
+        "recall_at_10": 100.0,
+        "recall_at_20": 100.0
+      }
+    },
+    {
+      "config_name": "Config-D (m=32, ef_c=128)",
+      "m": 32,
+      "ef_construction": 128,
+      "ef_search": 32,
+      "build_time_s": 18.47,
+      "index_size_pretty": "21 MB",
+      "index_bytes": 21970944,
+      "qps": 41.56,
+      "latencies_ms": {
+        "mean": 23.657,
+        "p50": 23.904,
+        "p95": 26.484,
+        "p99": 28.809,
+        "min": 19.115,
+        "max": 29.444,
+        "std": 2.067
+      },
+      "recalls": {
+        "recall_at_1": 100.0,
+        "recall_at_3": 100.0,
+        "recall_at_5": 100.0,
+        "recall_at_10": 100.0,
+        "recall_at_20": 100.0
+      }
+    },
+    {
+      "config_name": "Config-D (m=32, ef_c=128)",
+      "m": 32,
+      "ef_construction": 128,
+      "ef_search": 64,
+      "build_time_s": 18.47,
+      "index_size_pretty": "21 MB",
+      "index_bytes": 21970944,
+      "qps": 42.44,
+      "latencies_ms": {
+        "mean": 23.092,
+        "p50": 23.047,
+        "p95": 27.279,
+        "p99": 27.728,
+        "min": 18.312,
+        "max": 27.76,
+        "std": 2.416
+      },
+      "recalls": {
+        "recall_at_1": 100.0,
+        "recall_at_3": 100.0,
+        "recall_at_5": 100.0,
+        "recall_at_10": 100.0,
+        "recall_at_20": 100.0
+      }
+    },
+    {
+      "config_name": "Config-D (m=32, ef_c=128)",
+      "m": 32,
+      "ef_construction": 128,
+      "ef_search": 128,
+      "build_time_s": 18.47,
+      "index_size_pretty": "21 MB",
+      "index_bytes": 21970944,
+      "qps": 48.12,
+      "latencies_ms": {
+        "mean": 20.35,
+        "p50": 20.622,
+        "p95": 24.029,
+        "p99": 24.359,
+        "min": 14.964,
+        "max": 24.388,
+        "std": 2.396
+      },
+      "recalls": {
+        "recall_at_1": 100.0,
+        "recall_at_3": 100.0,
+        "recall_at_5": 100.0,
+        "recall_at_10": 100.0,
+        "recall_at_20": 100.0
+      }
+    }
+  ],
+  "concurrency": [
+    {
+      "concurrency": 1,
+      "total_queries": 50,
+      "duration_seconds": 0.448,
+      "qps": 111.72,
+      "latencies_ms": {
+        "mean": 4.044,
+        "p50": 3.493,
+        "p95": 5.7,
+        "p99": 18.266,
+        "min": 2.146,
+        "max": 28.54,
+        "std": 3.662
+      }
+    },
+    {
+      "concurrency": 5,
+      "total_queries": 50,
+      "duration_seconds": 0.145,
+      "qps": 345.67,
+      "latencies_ms": {
+        "mean": 4.983,
+        "p50": 4.761,
+        "p95": 7.562,
+        "p99": 9.373,
+        "min": 2.661,
+        "max": 10.337,
+        "std": 1.378
+      }
+    },
+    {
+      "concurrency": 10,
+      "total_queries": 50,
+      "duration_seconds": 0.127,
+      "qps": 394.7,
+      "latencies_ms": {
+        "mean": 6.615,
+        "p50": 6.416,
+        "p95": 9.486,
+        "p99": 10.285,
+        "min": 3.567,
+        "max": 10.602,
+        "std": 1.436
+      }
+    },
+    {
+      "concurrency": 20,
+      "total_queries": 50,
+      "duration_seconds": 0.13,
+      "qps": 383.47,
+      "latencies_ms": {
+        "mean": 8.681,
+        "p50": 8.604,
+        "p95": 13.558,
+        "p99": 14.604,
+        "min": 3.708,
+        "max": 14.84,
+        "std": 2.691
+      }
+    }
+  ],
+  "bottlenecks": {
+    "cold_embedding_ms": 3668.76,
+    "warm_embedding_ms": {
+      "mean": 11.73,
+      "p50": 11.661,
+      "p95": 12.944,
+      "p99": 14.222,
+      "min": 9.992,
+      "max": 14.541,
+      "std": 1.022
+    },
+    "connection_checkout_ms": {
+      "mean": 0.019,
+      "p50": 0.013,
+      "p95": 0.042,
+      "p99": 0.078,
+      "min": 0.012,
+      "max": 0.087,
+      "std": 0.017
+    },
+    "ann_query_latency_ms": 5.55,
+    "plan_execution_time_ms": 5.425,
+    "plan_node_type": "Limit",
+    "index_name": "None",
+    "shared_hit_blocks": 1701,
+    "shared_read_blocks": 0
+  },
+  "untested_scales": [
+    {
+      "scale": 1000000,
+      "status": "Evaluated via analytical resource modeling (deferred live execution due to RAM limits)",
+      "memory_requirement": "4.5 GB - 5.5 GB dedicated memory (table + index + maintenance_work_mem)",
+      "index_size": "~2.4 GB - 2.8 GB for HNSW (m=16)",
+      "reason": "Host has 3.50 GB available RAM. Running 1M live index build would trigger Linux OOM-killer on docker daemon.",
+      "recommendation": "Provision database node with >= 16 GB RAM, set shared_buffers=4GB, maintenance_work_mem=2GB, and partition table by tenant_id."
+    }
+  ]
+}
