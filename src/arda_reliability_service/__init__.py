@@ -3,6 +3,7 @@ from __future__ import annotations
 import asyncio
 import logging
 import signal
+from prometheus_client import start_http_server
 
 from arda_reliability_service.config import get_settings
 from arda_reliability_service.infrastructure.database.connection import DatabaseManager
@@ -38,6 +39,12 @@ async def serve() -> None:
         embedding_adapter=embedder,
     )
     await server.start()
+
+    try:
+        start_http_server(8081)
+        logger.info("Prometheus metrics server listening on http://0.0.0.0:8081/metrics")
+    except Exception as exc:  # noqa: BLE001
+        logger.warning("Failed to start Prometheus metrics server on port 8081: %s", exc)
 
     consumer = RedpandaFeedbackConsumer(
         session_factory=dm.session_factory,

@@ -10,6 +10,7 @@ from fastapi import FastAPI, HTTPException, Request, status
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from opentelemetry.instrumentation.fastapi import FastAPIInstrumentor
+from prometheus_fastapi_instrumentator import Instrumentator
 
 from arda_reliability_service.application.use_cases.evaluate_reliability import (
     EvaluateReliabilityUseCase,
@@ -57,6 +58,7 @@ def create_app(
         lifespan=lifespan,
     )
     FastAPIInstrumentor.instrument_app(app)
+    Instrumentator().instrument(app).expose(app, endpoint="/metrics")
     app.state.evaluate_use_case = evaluate_use_case
     app.state.settings = cfg
 
