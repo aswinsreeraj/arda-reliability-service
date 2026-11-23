@@ -15,6 +15,7 @@ from arda_reliability_service.domain.value_objects import (
     RetrievalQuery,
     RetrievalResultSet,
 )
+from arda_reliability_service.infrastructure.telemetry import get_tracer
 
 
 class RetrieveReferenceExamplesUseCase:
@@ -49,34 +50,46 @@ class RetrieveReferenceExamplesUseCase:
 
         t0 = time.perf_counter()
 
-        # Generate query embedding (is_query=True applies query prefix/instruction)
-        query_embedding = self.embedding_provider.generate_embedding(
-            query.case_description, is_query=True
-        )
-
-        # Execute retrieval via repository port
-        if mode == "exact":
-            neighbors = await self.repository.retrieve_exact(
-                query_embedding=query_embedding,
-                tenant_id=query.tenant_id,
-                agent_id=query.agent_id,
-                top_k=query.top_k,
-            )
-        else:
-            neighbors = await self.repository.retrieve_approximate(
-                query_embedding=query_embedding,
-                tenant_id=query.tenant_id,
-                agent_id=query.agent_id,
-                top_k=query.top_k,
-                ef_search=query.ef_search,
+        tracer = get_tracer("arda-reliability-service.retrieval")
+        with tracer.start_as_current_span(
+            "vector.retrieve",
+            attributes={
+                "tenant.id": str(query.tenant_id),
+                "agent.id": str(query.agent_id),
+                "retrieval.mode": mode,
+                "top_k": query.top_k,
+            },
+        ) as span:
+            # Generate query embedding (is_query=True applies query prefix/instruction)
+            query_embedding = self.embedding_provider.generate_embedding(
+                query.case_description, is_query=True
             )
 
-        latency_ms = (time.perf_counter() - t0) * 1000.0
+            # Execute retrieval via repository port
+            if mode == "exact":
+                neighbors = await self.repository.retrieve_exact(
+                    query_embedding=query_embedding,
+                    tenant_id=query.tenant_id,
+                    agent_id=query.agent_id,
+                    top_k=query.top_k,
+                )
+            else:
+                neighbors = await self.repository.retrieve_approximate(
+                    query_embedding=query_embedding,
+                    tenant_id=query.tenant_id,
+                    agent_id=query.agent_id,
+                    top_k=query.top_k,
+                    ef_search=query.ef_search,
+                )
 
-        return RetrievalResultSet(
-            neighbors=neighbors,
-            query_description=query.case_description,
-            top_k=query.top_k,
-            retrieval_mode="exact" if mode == "exact" else "approximate_hnsw",
-            execution_latency_ms=round(latency_ms, 3),
-        )
+            latency_ms = (time.perf_counter() - t0) * 1000.0
+            span.set_attribute("retrieved_count", len(neighbors))
+            span.set_attribute("latency_ms", round(latency_ms, 3))
+
+            return RetrievalResultSet(
+                neighbors=neighbors,
+                query_description=query.case_description,
+                top_k=query.top_k,
+                retrieval_mode="exact" if mode == "exact" else "approximate_hnsw",
+                execution_latency_ms=round(latency_ms, 3),
+            )

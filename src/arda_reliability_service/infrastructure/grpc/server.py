@@ -64,6 +64,13 @@ class ReliabilityGrpcServer:
             self.handler, self._server
         )
 
+        try:
+            from opentelemetry.instrumentation.grpc import GrpcInstrumentorServer
+            grpc_instrumentor = GrpcInstrumentorServer()
+            grpc_instrumentor.instrument_server(self._server)
+        except Exception as e:
+            logger.warning("Failed to instrument gRPC server with OpenTelemetry: %s", e)
+
         bind_addr = f"{self.host}:{self.port}"
         self._bound_port = self._server.add_insecure_port(bind_addr)
         if self._bound_port == 0:

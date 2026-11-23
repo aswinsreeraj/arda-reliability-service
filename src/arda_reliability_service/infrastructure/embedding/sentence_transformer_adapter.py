@@ -15,6 +15,7 @@ from arda_reliability_service.domain.exceptions import (
     InvalidDescriptionError,
     InvalidEmbeddingDimensionError,
 )
+from arda_reliability_service.infrastructure.telemetry import get_tracer
 
 # Known model prefix rules
 MODEL_QUERY_PREFIXES = {
@@ -87,22 +88,32 @@ class SentenceTransformerEmbeddingAdapter(EmbeddingProviderPort):
     def generate_embedding(self, text: str, is_query: bool = False) -> list[float]:
         """Generate a single unit-normalized embedding vector."""
         formatted = self._format_text(text, is_query=is_query)
-        model = self._get_model()
+        tracer = get_tracer("arda-reliability-service.embedding")
+        with tracer.start_as_current_span(
+            "embedding.generate",
+            attributes={
+                "embedding.model": self._model_name,
+                "embedding.dimension": self._expected_dimension,
+                "embedding.is_query": is_query,
+                "embedding.text_length": len(text),
+            },
+        ):
+            model = self._get_model()
 
-        emb = model.encode(
-            formatted,
-            normalize_embeddings=True,
-            show_progress_bar=False,
-            convert_to_numpy=True,
-        )
-
-        dim = len(emb)
-        if dim != self._expected_dimension:
-            raise InvalidEmbeddingDimensionError(
-                f"Generated embedding dimension {dim} does not match expected {self._expected_dimension}"
+            emb = model.encode(
+                formatted,
+                normalize_embeddings=True,
+                show_progress_bar=False,
+                convert_to_numpy=True,
             )
 
-        return [float(x) for x in emb]
+            dim = len(emb)
+            if dim != self._expected_dimension:
+                raise InvalidEmbeddingDimensionError(
+                    f"Generated embedding dimension {dim} does not match expected {self._expected_dimension}"
+                )
+
+            return [float(x) for x in emb]
 
     def generate_embeddings_batch(
         self, texts: list[str], is_query: bool = False

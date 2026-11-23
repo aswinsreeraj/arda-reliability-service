@@ -18,6 +18,7 @@ from arda_reliability_service.domain.value_objects import ReferenceNeighbor
 from arda_reliability_service.infrastructure.database.models import (
     ReferenceExampleModel,
 )
+from arda_reliability_service.infrastructure.telemetry import get_tracer
 
 
 class PgVectorReferenceExampleRepository(ReferenceExampleRepositoryPort):
@@ -134,58 +135,69 @@ class PgVectorReferenceExampleRepository(ReferenceExampleRepositoryPort):
         top_k: int,
     ) -> list[ReferenceNeighbor]:
         """Execute exact cosine similarity retrieval with strict tenant/agent isolation."""
-        # Cosine distance: 0.0 (identical) to 2.0 (opposite)
-        # Cosine similarity: 1.0 - distance
-        dist_expr = ReferenceExampleModel.embedding.cosine_distance(query_embedding)
-        sim_expr = (1.0 - dist_expr).label("similarity")
+        tracer = get_tracer("arda-reliability-service.database")
+        with tracer.start_as_current_span(
+            "db.pgvector.retrieve_exact",
+            attributes={
+                "tenant.id": str(tenant_id),
+                "agent.id": str(agent_id),
+                "top_k": top_k,
+                "db.system": "postgresql",
+            },
+        ) as span:
+            # Cosine distance: 0.0 (identical) to 2.0 (opposite)
+            # Cosine similarity: 1.0 - distance
+            dist_expr = ReferenceExampleModel.embedding.cosine_distance(query_embedding)
+            sim_expr = (1.0 - dist_expr).label("similarity")
 
-        stmt = (
-            select(
-                ReferenceExampleModel.example_id,
-                ReferenceExampleModel.label,
-                ReferenceExampleModel.source,
-                ReferenceExampleModel.case_description,
-                sim_expr,
-                ReferenceExampleModel.metadata_,
-                ReferenceExampleModel.tenant_id,
-                ReferenceExampleModel.agent_id,
+            stmt = (
+                select(
+                    ReferenceExampleModel.example_id,
+                    ReferenceExampleModel.label,
+                    ReferenceExampleModel.source,
+                    ReferenceExampleModel.case_description,
+                    sim_expr,
+                    ReferenceExampleModel.metadata_,
+                    ReferenceExampleModel.tenant_id,
+                    ReferenceExampleModel.agent_id,
+                )
+                .where(
+                    ReferenceExampleModel.tenant_id == tenant_id,
+                    ReferenceExampleModel.agent_id == agent_id,
+                    ReferenceExampleModel.status == "active",
+                )
+                .order_by(
+                    dist_expr.asc(),
+                    ReferenceExampleModel.created_at.desc(),
+                    ReferenceExampleModel.example_id.asc(),
+                )
+                .limit(top_k)
             )
-            .where(
-                ReferenceExampleModel.tenant_id == tenant_id,
-                ReferenceExampleModel.agent_id == agent_id,
-                ReferenceExampleModel.status == "active",
-            )
-            .order_by(
-                dist_expr.asc(),
-                ReferenceExampleModel.created_at.desc(),
-                ReferenceExampleModel.example_id.asc(),
-            )
-            .limit(top_k)
-        )
 
-        res = await self.session.execute(stmt)
-        rows = res.all()
+            res = await self.session.execute(stmt)
+            rows = res.all()
 
-        neighbors: list[ReferenceNeighbor] = []
-        for row in rows:
-            # Defensive assertion of tenant and agent isolation
-            if row.tenant_id != tenant_id or row.agent_id != agent_id:
-                raise TenantIsolationViolationError(
-                    f"Cross-tenant reference leak detected: query tenant={tenant_id}, row tenant={row.tenant_id}"
+            neighbors: list[ReferenceNeighbor] = []
+            for row in rows:
+                # Defensive assertion of tenant and agent isolation
+                if row.tenant_id != tenant_id or row.agent_id != agent_id:
+                    raise TenantIsolationViolationError(
+                        f"Cross-tenant reference leak detected: query tenant={tenant_id}, row tenant={row.tenant_id}"
+                    )
+
+                neighbors.append(
+                    ReferenceNeighbor(
+                        example_id=row.example_id,
+                        label=row.label,
+                        source=row.source,
+                        case_description=row.case_description,
+                        similarity_score=round(float(row.similarity), 4),
+                        metadata=dict(row.metadata_),
+                    )
                 )
 
-            neighbors.append(
-                ReferenceNeighbor(
-                    example_id=row.example_id,
-                    label=row.label,
-                    source=row.source,
-                    case_description=row.case_description,
-                    similarity_score=round(float(row.similarity), 4),
-                    metadata=dict(row.metadata_),
-                )
-            )
-
-        return neighbors
+            span.set_attribute("retrieved_count", len(neighbors))
+            return neighbors
 
     async def retrieve_approximate(
         self,

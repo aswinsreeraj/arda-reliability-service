@@ -9,11 +9,13 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI, HTTPException, Request, status
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
+from opentelemetry.instrumentation.fastapi import FastAPIInstrumentor
 
 from arda_reliability_service.application.use_cases.evaluate_reliability import (
     EvaluateReliabilityUseCase,
 )
 from arda_reliability_service.config import Settings, get_settings
+from arda_reliability_service.infrastructure.telemetry import init_telemetry
 from arda_reliability_service.domain.exceptions import (
     DomainValidationError,
     InvalidDescriptionError,
@@ -40,6 +42,7 @@ def create_app(
 ) -> FastAPI:
     """Create and configure the FastAPI application for ARDA Reliability Service."""
     cfg = settings or get_settings()
+    init_telemetry(service_name="arda-reliability-service", environment="production")
 
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncGenerator[None]:
@@ -53,6 +56,7 @@ def create_app(
         version="0.1.0",
         lifespan=lifespan,
     )
+    FastAPIInstrumentor.instrument_app(app)
     app.state.evaluate_use_case = evaluate_use_case
     app.state.settings = cfg
 
