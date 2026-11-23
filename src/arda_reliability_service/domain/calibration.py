@@ -356,3 +356,194 @@ class IsotonicCalibrator(CalibratorPort):
     @classmethod
     def from_json(cls, json_str: str) -> IsotonicCalibrator:
         return cls.from_dict(json.loads(json_str))
+
+
+@dataclass(frozen=True)
+class CalibrationBin:
+    """Bin entry within a CalibrationTable mapping a score interval to empirical accuracy."""
+
+    lower: float
+    upper: float
+    calibrated_value: float
+    sample_count: int = 0
+
+    def __post_init__(self) -> None:
+        if not (0.0 <= self.lower <= 1.0):
+            raise DomainValidationError(
+                f"lower must be in [0.0, 1.0], got {self.lower}"
+            )
+        if not (0.0 <= self.upper <= 1.0):
+            raise DomainValidationError(
+                f"upper must be in [0.0, 1.0], got {self.upper}"
+            )
+        if self.lower > self.upper:
+            raise DomainValidationError(
+                f"lower ({self.lower}) cannot exceed upper ({self.upper})"
+            )
+        if not (0.0 <= self.calibrated_value <= 1.0):
+            raise DomainValidationError(
+                f"calibrated_value must be in [0.0, 1.0], got {self.calibrated_value}"
+            )
+        if self.sample_count < 0:
+            raise DomainValidationError(
+                f"sample_count must be non-negative, got {self.sample_count}"
+            )
+
+
+class CalibrationTable(CalibratorPort):
+    """Lookup table calibrator mapping score intervals to empirical calibrated probabilities."""
+
+    def __init__(
+        self,
+        bins: Sequence[CalibrationBin],
+        version: str = "v1.0.0",
+        metrics: dict[str, Any] | None = None,
+        created_at: str | None = None,
+    ) -> None:
+        if not bins:
+            raise DomainValidationError("Calibration table bins must not be empty.")
+
+        self.bins = list(bins)
+        self._version = version
+        self._metrics = metrics or {}
+        self._created_at = created_at or datetime.now(UTC).isoformat()
+
+        # Validate sorting
+        for i in range(len(self.bins) - 1):
+            if self.bins[i].lower > self.bins[i + 1].lower:
+                raise DomainValidationError(
+                    "Bins must be monotonically sorted by lower bound."
+                )
+
+    @property
+    def version(self) -> str:
+        return self._version
+
+    @property
+    def calibrator_type(self) -> str:
+        return "table"
+
+    @property
+    def is_fitted(self) -> bool:
+        return True
+
+    @property
+    def metrics(self) -> dict[str, Any]:
+        return self._metrics
+
+    @property
+    def created_at(self) -> str:
+        return self._created_at
+
+    def lookup(self, raw_score: float) -> float:
+        """Alias for calibrate(raw_score) for table lookup semantics."""
+        return self.calibrate(raw_score)
+
+    def calibrate(self, raw_score: float) -> float:
+        if math.isnan(raw_score) or not (0.0 <= raw_score <= 1.0):
+            raise InvalidCalibrationInputError(
+                f"raw_score must be a float in [0.0, 1.0], got {raw_score}"
+            )
+
+        if raw_score <= self.bins[0].lower:
+            return round(self.bins[0].calibrated_value, 4)
+        if raw_score >= self.bins[-1].upper:
+            return round(self.bins[-1].calibrated_value, 4)
+
+        for b in self.bins:
+            if b.lower <= raw_score <= b.upper:
+                return round(b.calibrated_value, 4)
+
+        return round(self.bins[-1].calibrated_value, 4)
+
+    @classmethod
+    def from_observations(
+        cls,
+        raw_scores: Sequence[float],
+        labels: Sequence[int],
+        n_bins: int = 10,
+        version: str = "v1.0.0",
+    ) -> CalibrationTable:
+        """Construct a CalibrationTable directly from empirical validation observations."""
+        if len(raw_scores) != len(labels):
+            raise DomainValidationError(
+                f"raw_scores (len {len(raw_scores)}) and labels (len {len(labels)}) must have identical lengths"
+            )
+        if len(raw_scores) == 0:
+            raise DomainValidationError("Observations must not be empty.")
+        if n_bins <= 0:
+            raise DomainValidationError(f"n_bins must be positive, got {n_bins}")
+
+        bin_edges = [i / n_bins for i in range(n_bins + 1)]
+        bins: list[CalibrationBin] = []
+
+        for m in range(n_bins):
+            lower = bin_edges[m]
+            upper = bin_edges[m + 1]
+            in_bin_labels = [
+                lbl
+                for s, lbl in zip(raw_scores, labels, strict=False)
+                if (lower <= s <= upper if m == n_bins - 1 else lower <= s < upper)
+            ]
+            count = len(in_bin_labels)
+            acc = (
+                float(sum(in_bin_labels) / count)
+                if count > 0
+                else (lower + upper) / 2.0
+            )
+            bins.append(
+                CalibrationBin(
+                    lower=lower,
+                    upper=upper,
+                    calibrated_value=acc,
+                    sample_count=count,
+                )
+            )
+
+        return cls(bins=bins, version=version)
+
+    def to_dict(self) -> dict[str, Any]:
+        return {
+            "calibrator_type": self.calibrator_type,
+            "version": self.version,
+            "bins": [
+                {
+                    "lower": b.lower,
+                    "upper": b.upper,
+                    "calibrated_value": b.calibrated_value,
+                    "sample_count": b.sample_count,
+                }
+                for b in self.bins
+            ],
+            "metrics": self.metrics,
+            "created_at": self.created_at,
+        }
+
+    def to_json(self) -> str:
+        return json.dumps(self.to_dict(), indent=2)
+
+    @classmethod
+    def from_dict(cls, data: dict[str, Any]) -> CalibrationTable:
+        if data.get("calibrator_type") != "table":
+            raise DomainValidationError(
+                f"Expected calibrator_type 'table', got {data.get('calibrator_type')}"
+            )
+        bins = [
+            CalibrationBin(
+                lower=b["lower"],
+                upper=b["upper"],
+                calibrated_value=b["calibrated_value"],
+                sample_count=b.get("sample_count", 0),
+            )
+            for b in data["bins"]
+        ]
+        return cls(
+            bins=bins,
+            version=data.get("version", "v1.0.0"),
+            metrics=data.get("metrics", {}),
+            created_at=data.get("created_at"),
+        )
+
+    @classmethod
+    def from_json(cls, json_str: str) -> CalibrationTable:
+        return cls.from_dict(json.loads(json_str))

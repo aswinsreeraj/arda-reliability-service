@@ -1,5 +1,13 @@
 """Domain layer exports."""
 
+from arda_reliability_service.domain.calibration import (
+    CalibrationBin,
+    CalibrationTable,
+    CalibratorPort,
+    IsotonicCalibrator,
+    PlattCalibrator,
+    UnavailableCalibrator,
+)
 from arda_reliability_service.domain.entities import (
     HumanResolutionEvent,
     HumanResolutionStatus,
@@ -48,6 +56,9 @@ from arda_reliability_service.domain.value_objects import (
 
 __all__ = [
     "AgentIsolationViolationError",
+    "CalibrationBin",
+    "CalibrationTable",
+    "CalibratorPort",
     "ConflictingHumanResolutionError",
     "DLQPublicationError",
     "DomainValidationError",
@@ -65,6 +76,8 @@ __all__ = [
     "InvalidProposedDecisionError",
     "InvalidScoringConfigError",
     "InvalidSignatureError",
+    "IsotonicCalibrator",
+    "PlattCalibrator",
     "ProposedDecision",
     "ReferenceExample",
     "ReferenceExampleNotFoundError",
@@ -82,6 +95,7 @@ __all__ = [
     "TenantIsolationViolationError",
     "UnauthorizedProducerError",
     "UnauthorizedReviewerError",
+    "UnavailableCalibrator",
     "UnreviewedAgentDecisionError",
     "UnsupportedEventVersionError",
 ]
