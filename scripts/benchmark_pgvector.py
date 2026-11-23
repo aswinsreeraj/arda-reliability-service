@@ -407,7 +407,7 @@ async def main():
 
         if not args.skip_ingest and existing_count < size:
             print(f"Generating and ingesting {size:,} reference examples...")
-            ingest_stats = await runner.ingest_dataset()
+            ingest_stats = await runner.ingest_dataset(drop_index=True)
             print(
                 f"Ingested {ingest_stats['total_inserted']:,} records in {ingest_stats['duration_seconds']}s "
                 f"({ingest_stats['records_per_second']:.0f} rec/s)."

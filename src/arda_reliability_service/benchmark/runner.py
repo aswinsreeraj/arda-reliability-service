@@ -38,14 +38,15 @@ class PgvectorBenchmarkRunner:
             seed=config.seed,
         )
 
-    async def ingest_dataset(self) -> dict[str, Any]:
+    async def ingest_dataset(self, drop_index: bool = False) -> dict[str, Any]:
         """Ingest the target benchmark dataset into PostgreSQL reference_examples."""
         t0 = time.perf_counter()
         total_inserted = 0
 
         async with self.db_manager.session() as s:
-            # Temporarily drop HNSW index during bulk ingestion to prevent per-row graph updates
-            await s.execute(text("DROP INDEX IF EXISTS idx_reference_examples_hnsw_cosine;"))
+            # Drop HNSW index during bulk ingestion only if explicitly requested
+            if drop_index:
+                await s.execute(text("DROP INDEX IF EXISTS idx_reference_examples_hnsw_cosine;"))
 
             for batch in self.generator.generate_records_stream(
                 count=self.config.dataset_size,
