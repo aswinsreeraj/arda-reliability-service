@@ -1,13 +1,4 @@
-"""Domain models, ports, and implementations for confidence calibration.
-
-Confidence calibration transforms raw reliability scores into calibrated probability
-estimates representing empirical decision correctness:
-    P(decision is correct | raw_reliability_score = s)
-
-Crucially, raw scores and calibrated confidence values are distinct:
-- raw_score: Decomposed heuristic agreement * density * coverage in [0.0, 1.0].
-- calibrated_confidence: Empirical probability estimate in [0.0, 1.0].
-"""
+"""Domain models and calibrators for empirical confidence calibration."""
 
 from __future__ import annotations
 

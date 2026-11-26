@@ -27,27 +27,7 @@ class ReliabilityScoringEngine:
         proposed_decision: str,
         config: ScoringConfig,
     ) -> float:
-        """Calculate how consistently retrieved reference labels agree with the proposed decision.
-
-        Distinguishes matching and conflicting reference labels, weighting evidence
-        by cosine similarity rather than assuming uniform importance.
-
-        Mathematical Definition:
-            Let M = {n in neighbors | n.label == proposed_decision}
-            Let w_i = max(0.0, n_i.similarity_score)
-            If sum(w_i) > 0:
-                agreement = sum_{i in M}(w_i) / sum_{i}(w_i)
-            Else:
-                agreement = 0.0
-
-        Args:
-            neighbors: Retrieved reference neighbors with similarity scores and labels.
-            proposed_decision: The agent's proposed action ('APPROVE' or 'REJECT').
-            config: Scoring configuration specifying weighting strategy.
-
-        Returns:
-            Agreement value bounded in [0.0, 1.0].
-        """
+        """Calculate cosine similarity-weighted agreement with the proposed decision."""
         if not proposed_decision or not proposed_decision.strip():
             raise InvalidProposedDecisionError(
                 "proposed_decision cannot be empty or whitespace."
@@ -83,30 +63,7 @@ class ReliabilityScoringEngine:
         neighbors: list[ReferenceNeighbor],
         config: ScoringConfig,
     ) -> float:
-        """Measure the strength and proximity of retrieved reference evidence.
-
-        Quantifies whether the query lies in a well-represented, high-density precedent
-        region of the embedding space, or in a sparse, out-of-distribution margin.
-
-        Mathematical Definition:
-            Let R = {n in neighbors | n.similarity_score >= min_similarity_threshold}
-            If |R| == 0:
-                density = 0.0
-            Else:
-                r_i = clamp((s_i - s_min) / (1.0 - s_min), 0.0, 1.0)
-                r_top = max(r_i)
-                r_bar = mean(r_i)
-                q = min(1.0, |R| / min_neighbor_count)
-                blend = alpha * r_top + (1.0 - alpha) * r_bar
-                density = q * blend
-
-        Args:
-            neighbors: Retrieved reference neighbors.
-            config: Scoring configuration specifying similarity floors and neighbor minimums.
-
-        Returns:
-            Density factor bounded in [0.0, 1.0].
-        """
+        """Measure precedent density and proximity in the embedding space."""
         if not neighbors:
             return 0.0
 
@@ -145,32 +102,7 @@ class ReliabilityScoringEngine:
         proposed_decision: str,
         config: ScoringConfig,
     ) -> float:
-        """Measure whether retrieved evidence provides sufficient and unambiguous precedent coverage.
-
-        Penalizes retrievals with few relevant neighbors, low relevance proportions,
-        or high precedent conflict (e.g., contrastive counterfactuals near policy boundaries).
-
-        Mathematical Definition:
-            Let R = {n in neighbors | n.similarity_score >= min_similarity_threshold}
-            If len(neighbors) == 0 or |R| == 0:
-                coverage = 0.0
-            Else:
-                adequacy = min(1.0, |R| / min_neighbor_count)
-                relevance_ratio = |R| / len(neighbors)
-                Let R_M = {n in R | n.label == proposed_decision}
-                Let R_C = {n in R | n.label != proposed_decision}
-                conflict_rate = 2 * min(|R_M|, |R_C|) / |R|
-                clarity = 1.0 - beta * conflict_rate
-                coverage = adequacy * relevance_ratio * clarity
-
-        Args:
-            neighbors: Retrieved reference neighbors.
-            proposed_decision: The agent's proposed action ('APPROVE' or 'REJECT').
-            config: Scoring configuration.
-
-        Returns:
-            Coverage factor bounded in [0.0, 1.0].
-        """
+        """Measure whether retrieved evidence provides sufficient and unambiguous coverage."""
         if not neighbors:
             return 0.0
 
