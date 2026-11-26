@@ -278,8 +278,9 @@ async def main():
     parser = argparse.ArgumentParser(description="pgvector ANN Performance Benchmarking")
     parser.add_argument(
         "--scales",
+        "--scale",
         default="10k",
-        help="Comma-separated dataset scales: 10k, 100k, 1m (default: 10k)",
+        help="Comma-separated dataset scales: 10k, 100k, 1m (or 10000, 100000, 1000000) (default: 10k)",
     )
     parser.add_argument(
         "--tune",
@@ -330,11 +331,22 @@ async def main():
     print(f"pgvector:   v{db_versions['pgvector_version']}")
     print("-" * 70)
 
-    # Parse requested scales
+    # Parse requested scales (accepts both shorthand '10k' and integer '10000')
     scale_map = {
         "10k": 10_000,
+        "10000": 10_000,
+        "10_000": 10_000,
         "100k": 100_000,
+        "100000": 100_000,
+        "100_000": 100_000,
         "1m": 1_000_000,
+        "1000000": 1_000_000,
+        "1_000_000": 1_000_000,
+    }
+    scale_display_map = {
+        10_000: "10K",
+        100_000: "100K",
+        1_000_000: "1M",
     }
     requested_scales = [s.strip().lower() for s in args.scales.split(",")]
 
@@ -350,7 +362,8 @@ async def main():
             print(f"Unknown scale: {scale_str}. Skipping.")
             continue
 
-        print(f"\n>>> Running Benchmark for Scale: {size:,} Examples ({scale_str.upper()}) <<<")
+        display_label = scale_display_map.get(size, scale_str.upper())
+        print(f"\n>>> Running Benchmark for Scale: {size:,} Examples ({display_label}) <<<")
 
         # Memory feasibility check for 1M
         if size == 1_000_000:
