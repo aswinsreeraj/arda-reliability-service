@@ -1,5 +1,5 @@
 {
-  "timestamp": "2026-11-26T17:23:25.658436+00:00",
+  "timestamp": "2026-11-27T08:20:29.229366+00:00",
   "environment": {
     "os": "Linux 6.6.87.2-microsoft-standard-WSL2 (x86_64)",
     "cpu": "Intel Core i7-11800H @ 2.30GHz",
@@ -14,83 +14,83 @@
   },
   "scales": [
     {
-      "scale": 10000,
+      "scale": 100000,
       "ef_search": 64,
       "exact_baseline": {
         "latencies_ms": {
-          "mean": 45.774,
-          "p50": 34.086,
-          "p95": 83.987,
-          "p99": 199.883,
-          "min": 25.153,
-          "max": 274.782,
-          "std": 36.859
+          "mean": 107.729,
+          "p50": 101.025,
+          "p95": 127.987,
+          "p99": 234.849,
+          "min": 80.377,
+          "max": 324.534,
+          "std": 33.948
         },
-        "qps": 21.6
+        "qps": 9.26
       },
       "ann_retrieval": {
         "latencies_ms": {
-          "mean": 16.158,
-          "p50": 13.768,
-          "p95": 28.998,
-          "p99": 46.225,
-          "min": 9.234,
-          "max": 56.168,
-          "std": 7.889
+          "mean": 229.211,
+          "p50": 232.116,
+          "p95": 255.51,
+          "p99": 278.224,
+          "min": 185.734,
+          "max": 299.845,
+          "std": 20.655
         },
-        "qps": 60.95
+        "qps": 4.36
       },
       "recalls": {
-        "recall_at_1": 36.0,
-        "recall_at_3": 31.33,
-        "recall_at_5": 28.8,
-        "recall_at_10": 26.6,
-        "recall_at_20": 24.5
+        "recall_at_1": 100.0,
+        "recall_at_3": 100.0,
+        "recall_at_5": 100.0,
+        "recall_at_10": 100.0,
+        "recall_at_20": 100.0
       },
-      "speedup_factor": 2.83,
+      "speedup_factor": 0.47,
       "storage": {
-        "table_bytes": 137084928,
-        "index_bytes": 205594624,
-        "table_size_pretty": "131 MB",
+        "table_bytes": 135405568,
+        "index_bytes": 205012992,
+        "table_size_pretty": "129 MB",
         "index_size_pretty": "196 MB",
-        "total_size_pretty": "452 MB",
-        "cache_hit_ratio": 0.1227
+        "total_size_pretty": "449 MB",
+        "cache_hit_ratio": 0.9644
       },
       "ingest": {
-        "total_inserted": 10000,
-        "duration_seconds": 0.0,
-        "records_per_second": 0.0
+        "total_inserted": 100000,
+        "duration_seconds": 51.29,
+        "records_per_second": 1949.6
       }
     }
   ],
   "tuning": null,
   "concurrency": null,
   "bottlenecks": {
-    "cold_embedding_ms": 7997.17,
+    "cold_embedding_ms": 2890.09,
     "warm_embedding_ms": {
-      "mean": 10.133,
-      "p50": 9.593,
-      "p95": 13.795,
-      "p99": 14.121,
-      "min": 8.813,
-      "max": 14.202,
-      "std": 1.425
+      "mean": 8.851,
+      "p50": 8.755,
+      "p95": 9.816,
+      "p99": 10.634,
+      "min": 7.199,
+      "max": 10.838,
+      "std": 0.743
     },
     "connection_checkout_ms": {
-      "mean": 0.029,
-      "p50": 0.016,
-      "p95": 0.053,
-      "p99": 0.221,
-      "min": 0.012,
-      "max": 0.263,
-      "std": 0.054
+      "mean": 0.018,
+      "p50": 0.012,
+      "p95": 0.032,
+      "p99": 0.057,
+      "min": 0.011,
+      "max": 0.063,
+      "std": 0.012
     },
-    "ann_query_latency_ms": 11.68,
-    "plan_execution_time_ms": 3.611,
+    "ann_query_latency_ms": 227.42,
+    "plan_execution_time_ms": 198.094,
     "plan_node_type": "Limit",
     "index_name": "None",
-    "shared_hit_blocks": 3903,
-    "shared_read_blocks": 0
+    "shared_hit_blocks": 168940,
+    "shared_read_blocks": 27296
   },
   "untested_scales": []
 }
