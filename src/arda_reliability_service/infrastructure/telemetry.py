@@ -3,12 +3,14 @@
 from __future__ import annotations
 
 import logging
+import os
 from typing import Any
 
 from opentelemetry import trace
 from opentelemetry.propagate import set_global_textmap
 from opentelemetry.sdk.resources import Resource
 from opentelemetry.sdk.trace import TracerProvider
+from opentelemetry.sdk.trace.export import BatchSpanProcessor
 from opentelemetry.trace.propagation.tracecontext import TraceContextTextMapPropagator
 
 logger = logging.getLogger(__name__)
@@ -53,6 +55,23 @@ def init_telemetry(
     )
 
     provider = TracerProvider(resource=resource)
+
+    otlp_endpoint = os.getenv("OTEL_EXPORTER_OTLP_ENDPOINT", "").strip()
+    if otlp_endpoint:
+        try:
+            from opentelemetry.exporter.otlp.proto.http.trace_exporter import (
+                OTLPSpanExporter,
+            )
+
+            traces_endpoint = otlp_endpoint.rstrip("/")
+            if not traces_endpoint.endswith("/v1/traces"):
+                traces_endpoint = f"{traces_endpoint}/v1/traces"
+            exporter = OTLPSpanExporter(endpoint=traces_endpoint)
+            provider.add_span_processor(BatchSpanProcessor(exporter))
+            logger.info("Configured OTLP HTTP span exporter: %s", traces_endpoint)
+        except Exception as exc:  # noqa: BLE001
+            logger.warning("Failed to configure OTLP span exporter: %s", exc)
+
     trace.set_tracer_provider(provider)
 
     # Set W3C TraceContext as the global text map propagator

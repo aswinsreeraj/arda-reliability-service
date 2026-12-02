@@ -32,10 +32,24 @@ class DatabaseManager:
                 pool_size=self.settings.db_pool_size,
                 max_overflow=self.settings.db_max_overflow,
                 pool_timeout=self.settings.db_pool_timeout,
+                pool_recycle=self.settings.db_pool_recycle_seconds,
                 pool_pre_ping=True,
+                connect_args=self.settings.async_connect_args,
                 echo=False,
             )
         return self._engine
+
+    def pool_metrics(self) -> dict[str, int]:
+        """Return bounded connection-pool saturation counts if the engine is initialized."""
+        if self._engine is None:
+            return {"size": 0, "checked_in": 0, "checked_out": 0, "overflow": 0}
+        pool = self._engine.sync_engine.pool
+        return {
+            "size": int(getattr(pool, "size", lambda: 0)()),
+            "checked_in": int(getattr(pool, "checkedin", lambda: 0)()),
+            "checked_out": int(getattr(pool, "checkedout", lambda: 0)()),
+            "overflow": int(getattr(pool, "overflow", lambda: 0)()),
+        }
 
     @property
     def session_factory(self) -> async_sessionmaker[AsyncSession]:
