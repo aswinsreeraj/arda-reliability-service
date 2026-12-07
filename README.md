@@ -4,7 +4,17 @@
 
 The **ARDA Reliability Service** evaluates proposed AI agent actions against historical human-adjudicated precedents to determine whether an agent's decision can safely proceed autonomously or must be escalated for human review.
 
-It is an independent Python microservice within the broader **ARDA platform** (`github.com/aswinsreeraj/arda`), exposing high-performance gRPC interfaces to the Go Agent Runtime, managing dense vector storage in PostgreSQL with `pgvector`, and streaming human feedback continuously through Redpanda (Kafka).
+It is an independent Python microservice within the broader **ARDA platform** (`github.com/aswinsreeraj/arda-platform`), exposing high-performance gRPC interfaces to the Go Agent Runtime, managing dense vector storage in PostgreSQL with `pgvector`, and streaming human feedback continuously through Redpanda (Kafka).
+
+---
+
+## Current Project Status
+
+- **Unified Runtime Entrypoint**: `python -m arda_reliability_service` runs the gRPC gate server (`GRPC_PORT`, default `50051`, configured as `50053` in platform deployments), the `RedpandaFeedbackConsumer`, embedding model pre-warming, and an ops HTTP server (port `8081`) exposing `/healthz`, `/health`, `/readyz`, and `/metrics`.
+- **Observability & Pool Metrics**: Instrumented with OpenTelemetry (`OTEL_EXPORTER_OTLP_ENDPOINT`) and Prometheus (`prometheus_client`), including DB ping latency and SQLAlchemy/asyncpg connection pool gauges (`arda_reliability_db_pool_*`).
+- **Managed PostgreSQL / Neon PgBouncer Support**: Normalizes `DATABASE_URL` / `DATABASE_DIRECT_URL` DSNs, translates `sslmode`, and disables `asyncpg` prepared statement caching automatically on `-pooler` endpoints (`DB_POOL_SIZE`, `DB_MAX_OVERFLOW`).
+- **Containerized for Kubernetes**: Non-root `Dockerfile` (`python:3.15.2-slim`, `uv`, CPU PyTorch) with `BAAI/bge-small-en-v1.5` pre-cached for offline cold-start execution (`HF_HUB_OFFLINE=1`).
+- **100k-Scale pgvector Benchmarks**: HNSW vs. sequential scan benchmarking completed and documented in [`research/results/pgvector_ann_benchmark_report.md`](./research/results/pgvector_ann_benchmark_report.md).
 
 ---
 
@@ -60,15 +70,15 @@ flowchart LR
 The platform is designed to govern arbitrary agents across any tenant:
 - **Strict Data Isolation**: Every reference example, feedback event, and retrieval query is strictly scoped and indexed by `(tenant_id, agent_id)`. Tenant A's customer onboarding agent never sees Tenant B's financial dispute precedents.
 - **Configurable Decision Schemas**: Supports binary adjudication (`APPROVE` / `REJECT`), multi-class department routing (`BILLING`, `LEGAL`, `KYC`, `TECH_SUPPORT`), and custom action schemas via `ScoringConfig(allowed_decisions=...)`.
-- **Dynamic Per-Agent Risk Thresholds**: The caller specifies `reliability_threshold` per agent in each gRPC request, allowing high-risk wire transfers to require `0.85` while low-risk ticket routing requires `0.45`.
+- **Dynamic Per-Agent Risk Thresholds & Top-K Overrides**: The caller specifies `reliability_threshold` per agent in each gRPC request (and optional `x-retrieval-top-k` gRPC metadata), allowing high-risk wire transfers to require `0.85` while low-risk ticket routing requires `0.45`.
 
 ### 2. High-Performance Vector Retrieval (pgvector + HNSW)
 - **Model**: `BAAI/bge-small-en-v1.5` generating 384-dimensional unit L2-normalized embeddings.
 - **Asymmetric Prefixing**: Queries use `"Represent this sentence for searching relevant passages: "`, while stored precedents use native passage narratives.
 - **Zero Target Leakage**: Only the natural language case narrative is embedded. Proposed decisions, reference labels, and reviewer rationales are strictly excluded from embedding inputs to prevent target leakage.
 - **HNSW Indexing**: Traverses cosine distance (`<=>`) in $O(\log N)$ time:
-  - Configuration: `m = 16`, `ef_construction = 64`, `ef_search = 64`.
-  - Empirical Performance: **100.0% Recall@K** across all evaluated query modes with **sub-millisecond latency (0.55 ms median)**.
+  - Configuration: `m = 16`, `ef_construction = 64`, `ef_search = 64`, with `hnsw.iterative_scan = strict_order` for multi-tenant filtered queries.
+  - Benchmark reports: See [`research/results/pgvector_retrieval_benchmark.md`](./research/results/pgvector_retrieval_benchmark.md) and [`research/results/pgvector_ann_benchmark_report.md`](./research/results/pgvector_ann_benchmark_report.md).
 - **Pluggable Architecture**: `EmbeddingProviderPort` allows swapping local SentenceTransformers for external embedding APIs (e.g. OpenAI, Cohere, Voyage AI).
 
 ### 3. Decomposed Multiplicative Reliability Scoring
@@ -113,6 +123,7 @@ The `ReliabilityDecisionEngine` enforces six strict, non-bypassable checks in pr
 ```
 arda-reliability-service/
 ├── src/arda_reliability_service/
+│   ├── __init__.py                     # Main runtime (gRPC + Redpanda consumer + HTTP ops server :8081)
 │   ├── domain/                         # Pure business logic (Zero external framework dependencies)
 │   │   ├── entities.py                 # ReferenceExample, HumanResolutionEvent
 │   │   ├── value_objects.py            # ReliabilityScore, GateDecision, ScoringConfig
@@ -125,16 +136,20 @@ arda-reliability-service/
 │   ├── infrastructure/                 # External Adapters
 │   │   ├── database/                   # PostgreSQL 16 + pgvector, SQLAlchemy 2.0 Async, HNSW
 │   │   ├── embedding/                  # SentenceTransformerAdapter (BAAI/bge-small-en-v1.5)
-│   │   ├── grpc/                       # ReliabilityGateHandler, Server lifecycle (port 50051)
-│   │   └── messaging/                  # RedpandaFeedbackConsumer, TrustedProducerAuthorizer (HMAC)
-│   └── config.py                       # Pydantic BaseSettings loading from .env
-├── alembic/                            # Database Migrations (0001: pgvector/HNSW, 0002: feedback events)
+│   │   ├── grpc/                       # ReliabilityGateHandler, Server lifecycle (default 50051 / 50053)
+│   │   ├── http/                       # FastAPI REST endpoints
+│   │   ├── messaging/                  # RedpandaFeedbackConsumer, TrustedProducerAuthorizer (HMAC)
+│   │   └── telemetry.py                # OpenTelemetry OTLP tracer setup
+│   └── config.py                       # Pydantic BaseSettings & Neon PgBouncer URL normalization
+├── alembic/                            # Database Migrations (pgvector/HNSW & feedback events)
 ├── scripts/                            # Operational Tools & Benchmarks
 │   ├── demonstrate_workflow.py         # Interactive Live End-to-End Review Demonstration
 │   ├── ingest_seed_examples.py         # Seeds canonical reference dataset into PostgreSQL
 │   └── benchmark_retrieval.py          # Exact Flat Scan vs HNSW Retrieval Benchmark
+├── Dockerfile                          # Non-root Python 3.15.2 image with pre-cached HF model
 └── research/                           # Research Reports & Calibration Science
     ├── datasets/                       # Audited synthetic seed dispute datasets
+    ├── results/                        # pgvector ANN benchmark reports & calibration plots
     └── confidence_calibration_report.md# Formal scientific calibration findings & methodology
 ```
 
@@ -165,24 +180,27 @@ An interactive demonstration script is available to walk through the complete go
 Run all test suites and static analysis tools:
 
 ```bash
-# 1. Full Pytest Suite (219 passed, 3 skipped, 0 failed in ~13s)
-.venv/bin/pytest tests/
+# 1. Install dependencies with uv (Python 3.15+)
+uv sync --frozen --dev
 
-# 2. Ruff Linter & Formatting Checks
-.venv/bin/ruff check src tests scripts research
-.venv/bin/ruff format --check src tests scripts research
+# 2. Unit & API lifecycle tests (no external DB/Redpanda required)
+uv run pytest tests/unit/ tests/api/ tests/test_grpc_server_lifecycle.py tests/test_opentelemetry_tracing.py -v
 
-# 3. Mypy Static Type Verification (53 source files)
-.venv/bin/mypy src tests
+# 3. Full Pytest Suite (requires local pgvector & Redpanda for integration tests)
+uv run pytest tests/
 
-# 4. Cross-Language Go/Python HMAC Interoperability Test
-.venv/bin/pytest tests/test_cross_language_interop.py -v
+# 4. Ruff Linter & Formatting Checks
+uv run ruff check src tests scripts research
+uv run ruff format --check src tests scripts research
 
-# 5. Live Redpanda End-to-End Integration Test
-.venv/bin/pytest tests/test_redpanda_real_integration.py -v
+# 5. Mypy Static Type Verification
+uv run mypy src tests
 
-# 6. Go Agent Runtime Integration (in ~/second-project/arda)
-cd /home/aswin/second-project/arda && go test -v -count=1 ./pkg/agentruntime/...
+# 6. Cross-Language Go/Python HMAC Interoperability Test
+uv run pytest tests/test_cross_language_interop.py -v
+
+# 7. Live Redpanda End-to-End Integration Test
+uv run pytest tests/test_redpanda_real_integration.py -v
 ```
 
 ---
